@@ -1,6 +1,19 @@
 # ROCm Boot Fix for AMD Strix Halo
 
-A diagnostic and repair script that resolves the `amdgpu` kernel module blacklisting issue preventing ROCm from initializing on AMD Strix Halo (Ryzen AI 300 series) APUs.
+A diagnostic and repair script that resolves the `amdgpu` kernel module blacklisting issue preventing ROCm from initializing on AMD Strix Halo APUs, part of the Ryzen AI 300 (Max, Max+) series. Tested on a Ryzen AI Max+ 395 based system.
+
+### About the Ryzen AI 300 Series
+
+The AMD Ryzen AI 300 series (codenamed "Strix Halo") represents AMD's high-performance mobile APU lineup combining CPU, GPU, and NPU on a single chip with unified memory architecture. The **Ryzen AI Max+ 395** is the flagship configuration featuring:
+
+| Component | Specification |
+|-----------|---------------|
+| **CPU** | 16 Zen 5 cores (32 threads) |
+| **iGPU** | Radeon 8060S - RDNA 3.5 architecture, 40 CUs, `gfx1151` target |
+| **NPU** | XDNA 2 architecture, 50 TOPS AI performance |
+| **Memory** | Unified memory architecture - CPU, GPU, and NPU share up to 128GB system RAM |
+
+The unified memory architecture is particularly significant for AI/ML workloads, as the iGPU can access the full system memory pool without PCIe bandwidth limitations. This makes ROCm functionality essential for leveraging the GPU compute capabilities for frameworks like PyTorch, TensorFlow, and ONNX Runtime.
 
 ## Problem Statement
 
@@ -26,6 +39,12 @@ Blacklist configurations are stored in `/etc/modprobe.d/` as `.conf` files with 
 ```bash
 blacklist amdgpu
 ```
+
+### Why Blacklisting is Used
+
+Blacklisting is a legitimate system administration technique used to enforce a specific hardware configuration. **NVIDIA and CUDA installers intentionally blacklist competing GPU drivers** (including `amdgpu`, `radeon`, and `nouveau`) to create a predictable, single-vendor GPU environment. This prevents driver conflicts, ensures CUDA has exclusive GPU access, and simplifies debugging - but it becomes problematic on systems where you actually want to use the AMD GPU.
+
+A parallel example is the `nouveau` driver (open-source NVIDIA driver): NVIDIA's proprietary installer blacklists `nouveau` to prevent it from competing with their closed-source driver. This is standard practice and works well for dedicated NVIDIA systems, but causes issues on hybrid setups or when switching GPU vendors.
 
 ### Why Does `amdgpu` Get Blacklisted?
 
